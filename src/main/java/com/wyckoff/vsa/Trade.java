@@ -6,14 +6,18 @@ public class Trade {
     private final LocalDateTime entryTime;
     private final double entryPrice;
     private final String reason;
+    private final double takeProfit;
+    private double stopLoss;
     private LocalDateTime exitTime;
     private double exitPrice;
     private double pnl;
     private boolean open;
 
-    public Trade(LocalDateTime entryTime, double entryPrice, String reason) {
+    public Trade(LocalDateTime entryTime, double entryPrice, double takeProfit, double stopLoss, String reason) {
         this.entryTime = entryTime;
         this.entryPrice = entryPrice;
+        this.takeProfit = takeProfit;
+        this.stopLoss = stopLoss;
         this.reason = reason;
         this.open = true;
     }
@@ -39,6 +43,18 @@ public class Trade {
 
     public LocalDateTime getExitTime() {
         return exitTime;
+    }
+
+    public double getTakeProfit() {
+        return takeProfit;
+    }
+
+    public double getStopLoss() {
+        return stopLoss;
+    }
+
+    public void setStopLoss(double stopLoss) {
+        this.stopLoss = stopLoss;
     }
 
     public double getExitPrice() {

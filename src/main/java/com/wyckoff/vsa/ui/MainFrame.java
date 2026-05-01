@@ -8,6 +8,7 @@ import com.wyckoff.vsa.WyckoffPhaseMarker;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.datatransfer.StringSelection;
 import java.awt.event.AdjustmentEvent;
 import java.awt.event.AdjustmentListener;
 import java.io.File;
@@ -20,6 +21,7 @@ public class MainFrame extends JFrame implements BacktestEngine.UIUpdateListener
     private final JLabel lblWinRate;
     private final JButton btnLoadCsv;
     private final JButton btnRun;
+    private final JTextArea logArea;
 
     private String selectedCsvPath;
 
@@ -78,12 +80,33 @@ public class MainFrame extends JFrame implements BacktestEngine.UIUpdateListener
 
         add(chartContainer, BorderLayout.CENTER);
 
-        // Bottom Panel (Table)
+        // Bottom Panel (Table and Logs)
         tradeTableModel = new TradeTableModel();
         JTable tradeTable = new JTable(tradeTableModel);
-        JScrollPane scrollPane = new JScrollPane(tradeTable);
-        scrollPane.setPreferredSize(new Dimension(1200, 200));
-        add(scrollPane, BorderLayout.SOUTH);
+        JScrollPane tableScrollPane = new JScrollPane(tradeTable);
+        
+        logArea = new JTextArea();
+        logArea.setEditable(false);
+        
+        JPopupMenu popupMenu = new JPopupMenu();
+        JMenuItem copyItem = new JMenuItem("Copiar log");
+        copyItem.addActionListener(e -> {
+            StringSelection stringSelection = new StringSelection(logArea.getText());
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(stringSelection, null);
+        });
+        JMenuItem clearItem = new JMenuItem("Borrar log");
+        clearItem.addActionListener(e -> logArea.setText(""));
+        popupMenu.add(copyItem);
+        popupMenu.add(clearItem);
+        logArea.setComponentPopupMenu(popupMenu);
+
+        JScrollPane logScrollPane = new JScrollPane(logArea);
+        logScrollPane.setBorder(BorderFactory.createTitledBorder("System Logs"));
+        
+        JSplitPane bottomSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, tableScrollPane, logScrollPane);
+        bottomSplit.setResizeWeight(0.6);
+        bottomSplit.setPreferredSize(new Dimension(1200, 200));
+        add(bottomSplit, BorderLayout.SOUTH);
 
         // Event Listeners
         btnLoadCsv.addActionListener(e -> loadCsv());
@@ -108,8 +131,11 @@ public class MainFrame extends JFrame implements BacktestEngine.UIUpdateListener
 
     @Override
     public void onUpdate(List<Vela> chartData, List<WyckoffPhaseMarker> markers,
-                         List<Trade> trades, List<CausaZone> causaZones) {
-        chartPanel.updateData(chartData, markers, causaZones);
+                         List<Trade> trades, List<CausaZone> causaZones,
+                         double currentSupport, double currentResistance, java.time.LocalDateTime scTime,
+                         List<Vela> ignoredCandidates, java.util.Map<java.time.LocalDateTime, Double> zScores,
+                         com.wyckoff.vsa.State currentState, double currentAtr, List<Double> equityCurve) {
+        chartPanel.updateData(chartData, markers, causaZones, currentSupport, currentResistance, scTime, ignoredCandidates, zScores, currentState, currentAtr, trades, equityCurve);
         tradeTableModel.setTrades(trades);
 
         double totalPnl = 0;
@@ -130,9 +156,18 @@ public class MainFrame extends JFrame implements BacktestEngine.UIUpdateListener
     }
 
     @Override
-    public void onFinished() {
+    public void onFinished(int recordCount) {
         btnRun.setEnabled(true);
-        JOptionPane.showMessageDialog(this, "Backtest Completed!");
+        JOptionPane.showMessageDialog(this, "Backtest Completed! Registros leídos: " + recordCount);
+    }
+
+    @Override
+    public void onLog(String message) {
+        SwingUtilities.invokeLater(() -> {
+            logArea.append(message + "\n");
+            // Auto-scroll to bottom
+            logArea.setCaretPosition(logArea.getDocument().getLength());
+        });
     }
 
     public static void main(String[] args) {

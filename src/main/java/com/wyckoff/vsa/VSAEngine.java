@@ -9,6 +9,7 @@ public class VSAEngine {
 
     private final Deque<Double> volumes = new ArrayDeque<>();
     private final Deque<Double> trueRanges = new ArrayDeque<>();
+    private final Deque<Double> atrHistory = new ArrayDeque<>();
 
     private Vela prevVela;
 
@@ -68,6 +69,32 @@ public class VSAEngine {
         for (double val : trueRanges) {
             sum += val;
         }
-        return sum / trueRanges.size();
+        double currentAtr = sum / trueRanges.size();
+
+        if (trueRanges.size() == atrPeriod) {
+            atrHistory.addLast(currentAtr);
+            if (atrHistory.size() > 100) {
+                atrHistory.removeFirst();
+            }
+        }
+
+        return currentAtr;
+    }
+
+    public double getClimaxThreshold(double currentAtr) {
+        if (atrHistory.size() < 100) return 2.0;
+
+        double minAtr = Double.MAX_VALUE;
+        double maxAtr = Double.MIN_VALUE;
+        for (double atr : atrHistory) {
+            if (atr < minAtr) minAtr = atr;
+            if (atr > maxAtr) maxAtr = atr;
+        }
+
+        double range = maxAtr - minAtr;
+        if (range == 0) return 2.0;
+
+        double percentile = (currentAtr - minAtr) / range;
+        return (percentile <= 0.25) ? 1.2 : 2.0;
     }
 }

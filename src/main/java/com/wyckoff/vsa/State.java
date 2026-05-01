@@ -5,5 +5,6 @@ public enum State {
     STOPPING,
     CONSTRUCTION,
     TESTING,
-    MARKUP
+    MARKUP,
+    REACCUMULATION_SEARCH
 }
